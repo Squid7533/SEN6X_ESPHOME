@@ -12,6 +12,7 @@ to different hardware, reworks the screen layout, and adds a new case.
 - **Hardware:** Adafruit 1.28" round display (6178) with backlight control, ESP32-C3 SuperMini, Adafruit SEN6x breakout (6331).
 - **Screen:** three thick arcs with their names at 12 o'clock, a 3×2 metric grid, an overall status word (GOOD / MODERATE / POOR / BAD), loading spinner, signal bars.
 - **Bottom line:** a clock (12/24-hour, blinking colon, adjustable brightness) that slides between print progress and time left from Home Assistant's PrusaLink entities while printing.
+- **Sleep faces:** a dim animated sleeping face every minute or so during sleep hours, six styles.
 - **Settings in Home Assistant:** 10 color schemes with dark and light versions (Catppuccin, Dracula, Nord, Gruvbox, Solarized, Tokyo Night, Atom One, Rosé Pine, GitHub, Everforest), screen rotation, screen margin, and sleep hours (screen off at fixed times).
 - **Units:** °F, with a °F calibration slider.
 - **Optional button:** tap to show IP / Wi-Fi / uptime / build number for 30 s, hold 3 s to restart.
@@ -162,6 +163,24 @@ With **Sleep Schedule** on, the screen turns off from **Sleep Start** to **Sleep
 (defaults 10:00 PM to 7:00 AM; overnight ranges work). Readings and Home Assistant
 keep updating. A button tap lights the screen for 30 s. Outside those hours,
 Brightness Day / Brightness Night apply as before (sunrise/sunset).
+
+## Sleep faces
+
+During sleep hours (see **Sleep Schedule**) the screen is dark, but every minute
+or so a dim sleeping face fades in, breathes for a few seconds and fades out.
+
+![The six sleep face styles](pictures/sleep-faces.gif)
+
+| Setting | Default | What it does |
+|---|---|---|
+| Sleep Face | on | Turns the faces on or off |
+| Sleep Face Style | Cartoon | Cartoon, Anime, Snore Monster, Moon, Robot, Minimal, or Random (a different one each time) |
+| Sleep Face Min Gap / Max Gap | 60 s / 90 s | Each dark gap is a random length between these |
+| Sleep Face Duration | 7 s | How long a face stays up (plus 1.5 s fades) |
+| Sleep Face Brightness | 8% | Backlight level while a face shows |
+
+The face uses your color scheme's text color (a soft moonlight blue with light
+themes). A button tap during sleep hours still lights the full screen for 30 s.
 
 ## Screen margin
 
