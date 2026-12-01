@@ -68,7 +68,7 @@ own regulator and I²C pull-ups, so it takes 5V.
 
 30 AWG wire fits the case well.
 
-## One-time setup (Arch on WSL)
+## One-time setup
 
 ```bash
 sudo pacman -S --needed python sdl2 base-devel
@@ -88,7 +88,7 @@ Everything personal is in the `substitutions:` block at the top of `aqs-sen6x-c3
 - **Wi-Fi and keys:** in `secrets.yaml` (see below).
 - **Your printer:** the three `printer_*_entity` lines (see next section).
 
-### Your printer
+### Your printer (Optional)
 
 The bottom line shows print progress by reading three sensors from Home Assistant.
 The device doesn't talk to the printer itself, so any printer that Home Assistant
@@ -202,15 +202,9 @@ Wire the 12 mm switch between **GPIO1** and **GND** (no resistor needed).
   (6 s each) for 30 s, then goes back. Tap again to skip ahead.
 - **Hold 3 s:** shows "Restarting" and reboots.
 
-## Build number
-
-`build_number` near the top of `common/aqs-ui.yaml` is the firmware build
-(see CHANGELOG.md). Add 1 every time you change something and flash.
-It shows in Home Assistant as the device's firmware version and as the
-"Firmware Build" diagnostic entity (with the compile time), and on screen
-as the last info item after a button tap.
-
 ## Credits and licenses
+
+This project heavily utilized Claude if that wasn't obvious already.
 
 - **Firmware:** based on [doctormord/SEN6X_ESPHOME](https://github.com/doctormord/SEN6X_ESPHOME), which credits [tuct](https://github.com/tuct) for the original driver. Licensed under **GPL-3.0** (see [LICENSE](../LICENSE)); changes are listed in CHANGELOG.md.
 - **Case:** remixed from doctormord's case on [MakerWorld](https://makerworld.com/models/2422805), licensed **CC BY-NC-SA 4.0**. See [case/LICENSE.md](case/LICENSE.md).
