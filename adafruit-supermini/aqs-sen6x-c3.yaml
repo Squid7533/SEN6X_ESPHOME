@@ -10,11 +10,11 @@ substitutions:
   name: "Air Quality System"
 
   # Your location (for sunrise/sunset backlight dimming)
-  my_latitude: "30.2672"
-  my_longitude: "-97.7431"
+  my_latitude: "48.7758"   # placeholder (Stuttgart): set your own
+  my_longitude: "9.1829"   # placeholder (Stuttgart): set your own
   # Your time zone, as an IANA name: America/New_York, Europe/London, Asia/Tokyo ...
   # (list: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)
-  my_timezone: America/Chicago
+  my_timezone: Europe/Berlin
 
   # Your 3D printer's Home Assistant entities (see README: "Your printer").
   # Leave as-is if you have no printer; the screen then just shows the clock.
@@ -133,7 +133,7 @@ binary_sensor:
           - delay: 1s
           - button.press: esphome_reboot_button
   - platform: template
-    name: "SEN66 Ready"
+    name: "SEN69C Ready"
     id: sensor_functional
     lambda: |-
       if (std::isnan(id(my_co2).state)) return false;
@@ -204,24 +204,25 @@ sensor:
     pm_10_0: { id: my_pm10, name: "PM 10" }
     voc_index: { id: my_voc, name: "VOC Index" }
     nox_index: { id: my_nox, name: "NOx Index" }
+    formaldehyde: { id: my_hcho, name: "Formaldehyde" }
     temperature: { id: raw_temp, internal: true }
     humidity: { id: raw_hum, internal: true }
   - platform: template
     name: "Temperature"
     id: my_temp
-    unit_of_measurement: "°F"
+    unit_of_measurement: "°C"
     device_class: temperature
     state_class: measurement
     accuracy_decimals: 1
-    # Sensor reports °C; convert, then apply the °F calibration offset
-    lambda: "return id(raw_temp).state * 9.0 / 5.0 + 32.0 + id(offset_temp).state;"
+    # Sensor reports °C; apply the °C calibration offset
+    lambda: "return id(raw_temp).state + id(offset_temp).state;"
   - platform: template
     name: "Humidity"
     id: my_hum
     unit_of_measurement: "%"
     lambda: |-
       float t_r = id(raw_temp).state;
-      float t_c = t_r + id(offset_temp).state * 5.0 / 9.0;  // °F offset -> °C
+      float t_c = t_r + id(offset_temp).state;  // offset in °C
       float rh = id(raw_hum).state * exp(17.62 * ((t_r / (243.12 + t_r)) - (t_c / (243.12 + t_c))));
       return clamp(rh + id(offset_hum).state, 0.0f, 100.0f);
   - platform: wifi_signal
@@ -302,9 +303,9 @@ number:
     name: "Calibration Temperature"
     id: offset_temp
     entity_category: config
-    unit_of_measurement: "°F"
-    min_value: -9.0
-    max_value: 9.0
+    unit_of_measurement: "°C"
+    min_value: -5.0
+    max_value: 5.0
     initial_value: 0.0
     step: 0.1
     optimistic: true
@@ -326,7 +327,7 @@ time:
   - platform: sntp
     id: sntp_time
     timezone: ${my_timezone}
-    servers: ["0.us.pool.ntp.org", "1.us.pool.ntp.org", "time.google.com"]
+    servers: ["0.de.pool.ntp.org", "1.de.pool.ntp.org", "time.google.com"]
 
 output:
   - platform: ledc

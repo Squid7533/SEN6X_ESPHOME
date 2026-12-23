@@ -28,3 +28,4 @@ Bump `build_number` in `common/aqs-ui.yaml` with every change you flash.
 | 19 | Nov 17 | Fix: backlight sometimes stuck at 100% until a reboot; brightness fades over 1 s. Printer entities are now substitutions; Bambu/OctoPrint status words recognized |
 | 20 | Nov 17 | Time zone is a substitution (`my_timezone`) at the top of the device config |
 | 21 | Nov 23 | Sleep faces: a dim animated sleeping face during sleep hours (Cartoon, Anime, Snore Monster, Moon, Robot, Minimal, Random) with gap, duration and brightness settings |
+| 22 | Dec 18 | SEN69C: formaldehyde (HCHO) metric with limits and air-quality level; °C instead of °F; 24-hour clock default; Europe/Berlin |

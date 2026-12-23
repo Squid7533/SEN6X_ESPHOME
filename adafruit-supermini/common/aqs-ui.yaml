@@ -4,14 +4,14 @@
 # Shared screen layout, theming and air-quality logic.
 # Included by aqs-sen6x-c3.yaml (real device) and aqs-preview.yaml (desktop preview).
 # Expects these IDs from the including file: wifi_ip (text sensor), my_co2, my_pm1, my_pm25, my_pm4, my_pm10,
-# my_voc, my_nox, my_temp, my_hum, wifi_signal_percent, my_display, sntp_time, backlight_pwm.
+# my_voc, my_nox, my_hcho, my_temp, my_hum, wifi_signal_percent, my_display, sntp_time, backlight_pwm.
 
 
 # Firmware build number. Counts every firmware update since the original
 # doctormord/SEN6X_ESPHOME config (build 1 = Austin location + first fix).
 # Bump this by 1 with every change you flash.
 substitutions:
-  build_number: "21"
+  build_number: "22"
 
 font:
   # Sleep face Zs
@@ -299,6 +299,7 @@ interval:
               case 7: return id(my_nox).state;
               case 8: return id(my_temp).state;
               case 9: return id(my_hum).state;
+              case 10: return id(my_hcho).state;
               default: return NAN;
             }
           };
@@ -313,6 +314,7 @@ interval:
               case 5: if (v >= id(lim_pm10_3).state) return c_lim3; if (v >= id(lim_pm10_2).state) return c_lim2; if (v >= id(lim_pm10_1).state) return c_lim1; break;
               case 6: if (v >= id(lim_voc_3).state) return c_lim3; if (v >= id(lim_voc_2).state) return c_lim2; if (v >= id(lim_voc_1).state) return c_lim1; break;
               case 7: if (v >= id(lim_nox_3).state) return c_lim3; if (v >= id(lim_nox_2).state) return c_lim2; if (v >= id(lim_nox_1).state) return c_lim1; break;
+              case 10: if (v >= id(lim_hcho_3).state) return c_lim3; if (v >= id(lim_hcho_2).state) return c_lim2; if (v >= id(lim_hcho_1).state) return c_lim1; break;
             }
             return c_good;
           };
@@ -328,8 +330,9 @@ interval:
                 case 5: snprintf(buf, size, "PM10:%.0f", v); break;
                 case 6: snprintf(buf, size, "V:%.0f", v); break;
                 case 7: snprintf(buf, size, "N:%.0f", v); break;
-                case 8: snprintf(buf, size, "%.1f°F", v); break;
+                case 8: snprintf(buf, size, "%.1f°C", v); break;
                 case 9: snprintf(buf, size, "%.0f%%", v); break;
+                case 10: snprintf(buf, size, "HCHO:%.0f", v); break;
               }
             } else {
               if (idx == 8) snprintf(buf, size, "%.1f", v);
@@ -401,7 +404,7 @@ interval:
           // ================= METRIC GRID =================
           // Each slot: value (status-colored for pollutants) over a muted caption.
           // Unassigned slots are hidden; slots still warming up show only the caption.
-          static const char *captions[] = {"", "CO2", "PM1", "PM2.5", "PM4", "PM10", "VOC", "NOX", "TEMP", "HUM"};
+          static const char *captions[] = {"", "CO2", "PM1", "PM2.5", "PM4", "PM10", "VOC", "NOX", "TEMP", "HUM", "HCHO"};
           static char val_buf[6][16];
           static size_t last_slot_idx[6] = {99, 99, 99, 99, 99, 99};
           static uint32_t last_slot_col[6] = {0, 0, 0, 0, 0, 0};
@@ -412,7 +415,7 @@ interval:
             id(sel_s4).active_index().value_or(0), id(sel_s5).active_index().value_or(0), id(sel_s6).active_index().value_or(0)
           };
           for (int i = 0; i < 6; i++) {
-            size_t k = slot_sel[i] > 9 ? 0 : slot_sel[i];
+            size_t k = slot_sel[i] > 10 ? 0 : slot_sel[i];
             if (k != last_slot_idx[i]) {
               if (k == 0) {
                 lv_obj_add_flag(vals[i], LV_OBJ_FLAG_HIDDEN);
@@ -436,7 +439,7 @@ interval:
               strcpy(val_buf[i], tmp);
               lv_label_set_text_static(vals[i], val_buf[i]);
             }
-            lv_color_t col = (k >= 8 || std::isnan(v)) ? tx_main : get_col(k, v);
+            lv_color_t col = (k == 8 || k == 9 || std::isnan(v)) ? tx_main : get_col(k, v);
             if (style_changed || lv_color_to_u32(col) != last_slot_col[i]) {
               lv_obj_set_style_text_color(vals[i], col, LV_PART_MAIN);
               last_slot_col[i] = lv_color_to_u32(col);
@@ -444,7 +447,7 @@ interval:
           }
 
           // ================= ARC NAMES (12 o'clock) =================
-          static const char *short_names[] = {"", "CO2", "PM1", "PM2.5", "PM4", "PM10", "VOC", "NOx", "Temp", "Hum"};
+          static const char *short_names[] = {"", "CO2", "PM1", "PM2.5", "PM4", "PM10", "VOC", "NOx", "Temp", "Hum", "HCHO"};
           static size_t last_arc_sel[3] = {99, 99, 99};
           lv_obj_t *arc_labels[3] = { id(label_arc_out), id(label_arc_mid), id(label_arc_in) };
           size_t arc_sel[3] = {
@@ -454,7 +457,7 @@ interval:
           };
           for (int i = 0; i < 3; i++) {
             if (arc_sel[i] == last_arc_sel[i]) continue;
-            size_t k = arc_sel[i] > 9 ? 0 : arc_sel[i];
+            size_t k = arc_sel[i] > 10 ? 0 : arc_sel[i];
             lv_label_set_text_static(arc_labels[i], short_names[k]);
             if (k == 0) lv_obj_add_flag(arc_labels[i], LV_OBJ_FLAG_HIDDEN);
             else lv_obj_remove_flag(arc_labels[i], LV_OBJ_FLAG_HIDDEN);
@@ -1058,6 +1061,7 @@ sensor:
       m = std::max(m, lvl(id(my_pm10).state, id(lim_pm10_1).state, id(lim_pm10_2).state, id(lim_pm10_3).state));
       m = std::max(m, lvl(id(my_voc).state,  id(lim_voc_1).state,  id(lim_voc_2).state,  id(lim_voc_3).state));
       m = std::max(m, lvl(id(my_nox).state,  id(lim_nox_1).state,  id(lim_nox_2).state,  id(lim_nox_3).state));
+      m = std::max(m, lvl(id(my_hcho).state, id(lim_hcho_1).state, id(lim_hcho_2).state, id(lim_hcho_3).state));
       if (m < 0) return NAN;
       return (float) m;
 
@@ -1219,7 +1223,7 @@ select:
     id: clock_format
     entity_category: config
     options: ["12-hour", "24-hour"]
-    initial_option: "12-hour"
+    initial_option: "24-hour"
     optimistic: true
     restore_value: true
     update_interval: never
@@ -1260,7 +1264,7 @@ select:
     name: "Assignment: Main Value"
     id: sel_main
     entity_category: config
-    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum"]
+    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum", "HCHO"]
     initial_option: "CO2"
     optimistic: true
     restore_value: true
@@ -1270,7 +1274,7 @@ select:
     name: "Assignment: Outer Arc"
     id: sel_arc_out
     entity_category: config
-    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum"]
+    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum", "HCHO"]
     initial_option: "CO2"
     optimistic: true
     restore_value: true
@@ -1280,7 +1284,7 @@ select:
     name: "Assignment: Middle Arc"
     id: sel_arc_mid
     entity_category: config
-    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum"]
+    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum", "HCHO"]
     initial_option: "PM 2.5"
     optimistic: true
     restore_value: true
@@ -1290,7 +1294,7 @@ select:
     name: "Assignment: Inner Arc"
     id: sel_arc_in
     entity_category: config
-    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum"]
+    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum", "HCHO"]
     initial_option: "VOC"
     optimistic: true
     restore_value: true
@@ -1300,7 +1304,7 @@ select:
     name: "Slot 1 (Top Left)"
     id: sel_s1
     entity_category: config
-    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum"]
+    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum", "HCHO"]
     initial_option: "Temp"
     optimistic: true
     restore_value: true
@@ -1310,7 +1314,7 @@ select:
     name: "Slot 2 (Top Middle)"
     id: sel_s2
     entity_category: config
-    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum"]
+    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum", "HCHO"]
     initial_option: "Hum"
     optimistic: true
     restore_value: true
@@ -1320,7 +1324,7 @@ select:
     name: "Slot 3 (Top Right)"
     id: sel_s3
     entity_category: config
-    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum"]
+    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum", "HCHO"]
     initial_option: "PM 2.5"
     optimistic: true
     restore_value: true
@@ -1330,7 +1334,7 @@ select:
     name: "Slot 4 (Bottom Left)"
     id: sel_s4
     entity_category: config
-    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum"]
+    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum", "HCHO"]
     initial_option: "PM 10"
     optimistic: true
     restore_value: true
@@ -1340,7 +1344,7 @@ select:
     name: "Slot 5 (Bottom Middle)"
     id: sel_s5
     entity_category: config
-    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum"]
+    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum", "HCHO"]
     initial_option: "VOC"
     optimistic: true
     restore_value: true
@@ -1350,7 +1354,7 @@ select:
     name: "Slot 6 (Bottom Right)"
     id: sel_s6
     entity_category: config
-    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum"]
+    options: ["---", "CO2", "PM 1.0", "PM 2.5", "PM 4.0", "PM 10", "VOC", "NOx", "Temp", "Hum", "HCHO"]
     initial_option: "NOx"
     optimistic: true
     restore_value: true
@@ -1700,6 +1704,43 @@ number:
     max_value: 500
     step: 1
     initial_value: 100
+    optimistic: true
+    restore_value: true
+    update_interval: never
+  # HCHO (ppb)
+  - platform: template
+    name: "Limit: HCHO Level 1"
+    id: lim_hcho_1
+    mode: box
+    entity_category: config
+    min_value: 0
+    max_value: 1000
+    step: 1
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+    update_interval: never
+  - platform: template
+    name: "Limit: HCHO Level 2"
+    id: lim_hcho_2
+    mode: box
+    entity_category: config
+    min_value: 0
+    max_value: 1000
+    step: 1
+    initial_value: 50
+    optimistic: true
+    restore_value: true
+    update_interval: never
+  - platform: template
+    name: "Limit: HCHO Level 3"
+    id: lim_hcho_3
+    mode: box
+    entity_category: config
+    min_value: 0
+    max_value: 1000
+    step: 1
+    initial_value: 80
     optimistic: true
     restore_value: true
     update_interval: never
