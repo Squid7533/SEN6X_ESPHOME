@@ -1,4 +1,4 @@
-# SEN66 Air Quality Monitor: Adafruit round display + ESP32-C3 SuperMini
+# SEN6x Air Quality Monitor: Adafruit round display + ESP32-C3 SuperMini
 
 A variant of [doctormord's SEN6X_ESPHOME](https://github.com/doctormord/SEN6X_ESPHOME)
 built for a desk next to a Prusa CORE One. The air-quality logic, theme engine,
@@ -9,15 +9,16 @@ to different hardware, reworks the screen layout, and adds a new case.
 
 ## What's different from the original
 
-- **Hardware:** Adafruit 1.28" round display (6178) with backlight control, ESP32-C3 SuperMini, Adafruit SEN6x breakout (6331).
+- **Hardware:** Adafruit 1.28" round display (6178) with backlight control, ESP32-C3 SuperMini, and Adafruit SEN6x breakout (6331); the configured sensor is a SEN69C.
 - **Screen:** three thick arcs with their names at 12 o'clock, a 3×2 metric grid, an overall status word (GOOD / MODERATE / POOR / BAD), loading spinner, signal bars.
 - **Bottom line:** a clock (12/24-hour, blinking colon, adjustable brightness) that slides between print progress and time left from Home Assistant's PrusaLink entities while printing.
-- **Sleep faces:** a dim animated sleeping face every minute or so during sleep hours, six styles.
+- **Sleep faces:** a dim animated sleeping face every minute or so during sleep hours, with seven options including Random.
 - **Settings in Home Assistant:** 10 color schemes with dark and light versions (Catppuccin, Dracula, Nord, Gruvbox, Solarized, Tokyo Night, Atom One, Rosé Pine, GitHub, Everforest), screen rotation, screen margin, and sleep hours (screen off at fixed times).
-- **Units:** °F, with a °F calibration slider.
+- **Measurements:** CO2, PM1/2.5/4/10, VOC, NOx, temperature, humidity, and formaldehyde (HCHO) for supported SEN69C sensors.
+- **Units:** °C with a °C calibration slider and 24-hour clock by default.
 - **Optional button:** tap to show IP / Wi-Fi / uptime / build number for 30 s, hold 3 s to restart.
 - **Desktop preview:** `aqs-preview.yaml` runs the same screen in a window on Linux/WSL with fake readings.
-- **Case:** an "alarm clock" remix of his MakerWorld case with a round top, and three front designs (see [case/](case/)).
+- **Case:** an "alarm clock" remix of his MakerWorld case with a round top and three front designs. STL, STEP and ready-to-print 3MF files are provided (see [case/](case/)).
 
 Full history: [CHANGELOG.md](CHANGELOG.md).
 
@@ -31,7 +32,7 @@ adafruit-supermini/
 ├── aqs-preview.yaml       desktop preview with fake readings
 ├── common/aqs-ui.yaml     shared screen layout, colors, thresholds (edit this one)
 ├── CHANGELOG.md           firmware build history
-├── case/                  STEP + STL files (CC BY-NC-SA 4.0)
+├── case/                  STEP + STL + 3MF files (CC BY-NC-SA 4.0)
 └── secrets.yaml           you create this (not in the repo)
 ```
 
@@ -61,7 +62,7 @@ Leave MISO, SDCS and 3Vo unconnected.
 | Blue (SDA) | 6 |
 | Yellow (SCL) | 7 |
 
-The SEN66 plugs into the breakout with a JST-GH 6-pin cable. The breakout has its
+The SEN69C (or compatible SEN6x sensor) plugs into the breakout with a JST-GH 6-pin cable. The breakout has its
 own regulator and I²C pull-ups, so it takes 5V.
 
 **Optional button:** a 12 mm tactile switch between pad **1** and **G** (use two diagonal legs).
@@ -77,14 +78,14 @@ source ~/esphome-venv/bin/activate
 pip install esphome
 ```
 
-Clone this repo into your Linux home (e.g. `git clone https://github.com/civarson/SEN6X_ESPHOME ~/esphome/SEN6X_ESPHOME`); the project is the `adafruit-supermini` folder.
+Clone this repo into your Linux home (e.g. `git clone https://github.com/Squid7533/SEN6X_ESPHOME ~/esphome/SEN6X_ESPHOME`); the project is the `adafruit-supermini` folder.
 
 ## Make it yours
 
 Everything personal is in the `substitutions:` block at the top of `aqs-sen6x-c3.yaml`:
 
-- **Location** (`my_latitude`, `my_longitude`): used for sunrise/sunset dimming.
-- **Time zone** (`my_timezone`): an IANA name such as `America/New_York` or `Europe/London` ([list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)). Daylight saving is handled automatically.
+- **Location** (`my_latitude`, `my_longitude`): Stuttgart placeholders are included and used for sunrise/sunset dimming; set both to your location.
+- **Time zone** (`my_timezone`): defaults to `Europe/Berlin` and accepts an IANA name such as `America/New_York` or `Europe/London` ([list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)). Daylight saving is handled automatically.
 - **Wi-Fi and keys:** in `secrets.yaml` (see below).
 - **Your printer:** the three `printer_*_entity` lines (see next section).
 

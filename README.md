@@ -1,6 +1,8 @@
 > **About this fork:** [`adafruit-supermini/`](adafruit-supermini/) adds a variant for the Adafruit 1.28" round display,
-> ESP32-C3 SuperMini and Adafruit SEN6x breakout, with a reworked screen and an "alarm clock" case remix.
-> Everything below is doctormord's original project, unchanged.
+> ESP32-C3 SuperMini and Adafruit SEN6x breakout. It includes a reworked screen, sleep faces, printer-status display,
+> SEN69C formaldehyde (HCHO) support, Celsius and 24-hour defaults, European time-zone/NTP defaults, and "alarm clock"
+> case remixes with STL/STEP and ready-to-print 3MF files.
+> Everything below describes doctormord's original project.
 
 # ESPHome Air Quality Sensor System (SEN6x)
 
