@@ -11,7 +11,7 @@
 # doctormord/SEN6X_ESPHOME config (build 1 = Austin location + first fix).
 # Bump this by 1 with every change you flash.
 substitutions:
-  build_number: "22"
+  build_number: "23"
 
 font:
   # Sleep face Zs
@@ -359,9 +359,25 @@ interval:
             }
           };
 
-          upd_arc(id(arc_outer), id(sel_arc_out).active_index().value_or(0), id(num_arc_out_min).state, id(num_arc_out_max).state, last_v_out, last_c_out);
-          upd_arc(id(arc_middle), id(sel_arc_mid).active_index().value_or(0), id(num_arc_mid_min).state, id(num_arc_mid_max).state, last_v_mid, last_c_mid);
-          upd_arc(id(arc_inner), id(sel_arc_in).active_index().value_or(0), id(num_arc_in_min).state, id(num_arc_in_max).state, last_v_in, last_c_in);
+          // Arc range: with "Arc Ranges: Auto" on (default) the range follows the
+          // metric shown on the arc; with it off, the manual Min/Max entities apply.
+          // Index order: ---, CO2, PM1, PM2.5, PM4, PM10, VOC, NOx, Temp, Hum, HCHO
+          static const float ARC_LO[] = {0, 400,   0,  0,  0,   0,   0,   0, 15,   0,   0};
+          static const float ARC_HI[] = {1, 2000, 50, 50, 50, 100, 500, 200, 30, 100, 100};
+          auto arc_range = [&](size_t idx, float man_min, float man_max, float &lo, float &hi) {
+            if (id(sw_arc_auto).state && idx > 0 && idx <= 10) { lo = ARC_LO[idx]; hi = ARC_HI[idx]; }
+            else { lo = man_min; hi = man_max; }
+          };
+          float lo_o, hi_o, lo_m, hi_m, lo_i, hi_i;
+          size_t sel_o = id(sel_arc_out).active_index().value_or(0);
+          size_t sel_m = id(sel_arc_mid).active_index().value_or(0);
+          size_t sel_i = id(sel_arc_in).active_index().value_or(0);
+          arc_range(sel_o, id(num_arc_out_min).state, id(num_arc_out_max).state, lo_o, hi_o);
+          arc_range(sel_m, id(num_arc_mid_min).state, id(num_arc_mid_max).state, lo_m, hi_m);
+          arc_range(sel_i, id(num_arc_in_min).state, id(num_arc_in_max).state, lo_i, hi_i);
+          upd_arc(id(arc_outer), sel_o, lo_o, hi_o, last_v_out, last_c_out);
+          upd_arc(id(arc_middle), sel_m, lo_m, hi_m, last_v_mid, last_c_mid);
+          upd_arc(id(arc_inner), sel_i, lo_i, hi_i, last_v_in, last_c_in);
 
           // ================= MAIN VALUE =================
           size_t m_idx = id(sel_main).active_index().value_or(0);
@@ -1384,6 +1400,14 @@ switch:
   - platform: template
     name: "Clock Blinking Colon"
     id: clock_blink
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+  - platform: template
+    name: "Arc Ranges: Auto"
+    id: sw_arc_auto
+    icon: mdi:chart-arc
     entity_category: config
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
